@@ -13,7 +13,7 @@ painter guarantees, per frame:
   V16  exactly 5 players per team in the kickoff frame, never more than
        5 per team visible in any action frame;
   K1   both goalkeepers wear ONE third colour (bright yellow), different
-       from DUSK orange and BLUE blue, in all four frames;
+       from DUSK orange and DAWN blue, in all four frames;
   K2   white gloves on both keepers, big enough to read at jury size;
   K3   the same keeper kit in every frame (one painter, one palette);
   K4   no referee in any frame;
@@ -73,7 +73,7 @@ GREEN_B = (28, 106, 40)    # mown stripe, dark
 GREEN_DEEP = (16, 66, 26)
 LINE = (244, 246, 238)
 DUSK = dict(shirt=(255, 154, 31), shorts=(46, 28, 8), socks=(255, 154, 31))
-BLUE = dict(shirt=(47, 127, 224), shorts=(23, 74, 148), socks=(47, 127, 224))
+DAWN = dict(shirt=(47, 127, 224), shorts=(23, 74, 148), socks=(47, 127, 224))
 KEEPER = dict(shirt=(255, 214, 0), shorts=(30, 30, 30), socks=(255, 214, 0))
 SKIN = (198, 142, 102)
 HAIR = (28, 18, 10)
@@ -153,7 +153,7 @@ def base_pitch(focus):
     glow = Image.new("L", (W, H), 0)
     gd = ImageDraw.Draw(glow)
     for (gx, gy, gr, alpha) in [
-        (focus[0], focus[1], 720, 200),   # the action, warm and bright
+        (focus[0], focus[1], 720, 230),   # the action, warm and bright
         (W * 0.5, H * 0.12, 900, 90),     # top floodlights
         (W * 0.5, H * 0.92, 900, 70),
         (W * 0.08, H * 0.5, 620, 55),
@@ -268,7 +268,11 @@ def draw_player(img, x, y, angle_deg, kit, pose="stand", keeper=False, scale=1.0
               fill=(0, 0, 0, 110))
 
     def pt(dx, dy):
-        rx, ry = _rot(dx, dy, a)
+        # Scale the whole figure, not just its stroke widths: at scale 1.30
+        # a player is ~86 artwork px long against the ball's 22-24 px
+        # diameter, so the ball reads much smaller than a player (ball
+        # rule v2; Yua measured the old pairing at roughly 1:1).
+        rx, ry = _rot(dx * scale, dy * scale, a)
         return (x + rx, y + ry)
 
     if pose == "dive":
@@ -284,10 +288,10 @@ def draw_player(img, x, y, angle_deg, kit, pose="stand", keeper=False, scale=1.0
         d.line([pt(24, 10), pt(46, 16)], fill=kit["shirt"], width=int(9 * scale))
         for gx, gy in [(48, -17), (48, 17)]:
             px, py = pt(gx, gy)
-            d.ellipse([px - 9, py - 9, px + 9, py + 9], fill=(255, 255, 255))
-            d.ellipse([px - 9, py - 9, px + 9, py + 9], outline=(200, 200, 190), width=2)
+            d.ellipse([px - 9 * scale, py - 9 * scale, px + 9 * scale, py + 9 * scale], fill=(255, 255, 255))
+            d.ellipse([px - 9 * scale, py - 9 * scale, px + 9 * scale, py + 9 * scale], outline=(200, 200, 190), width=2)
         hx, hy = pt(32, 0)
-        d.ellipse([hx - 10, hy - 10, hx + 10, hy + 10], fill=SKIN)
+        d.ellipse([hx - 10 * scale, hy - 10 * scale, hx + 10 * scale, hy + 10 * scale], fill=SKIN)
         d.ellipse([hx - 10, hy - 10, hx + 4, hy + 2], fill=HAIR)
         # Shirt highlight along the body.
         d.line([pt(-2, -4), pt(22, -4)], fill=(255, 255, 255, 70), width=int(7 * scale))
@@ -306,35 +310,35 @@ def draw_player(img, x, y, angle_deg, kit, pose="stand", keeper=False, scale=1.0
             d.line([pt(10, 10), pt(26, 26)], fill=kit["shirt"], width=int(8 * scale))
             for gx, gy in [(27, -27), (27, 27)]:
                 px, py = pt(gx, gy)
-                d.ellipse([px - 5, py - 5, px + 5, py + 5], fill=SKIN)
+                d.ellipse([px - 5 * scale, py - 5 * scale, px + 5 * scale, py + 5 * scale], fill=SKIN)
         elif pose == "run":
             d.line([pt(8, -11), pt(24, -8)], fill=kit["shirt"], width=int(8 * scale))
             d.line([pt(8, 11), pt(22, 18)], fill=kit["shirt"], width=int(8 * scale))
             for gx, gy in [(25, -8), (23, 19)]:
                 px, py = pt(gx, gy)
-                d.ellipse([px - 5, py - 5, px + 5, py + 5], fill=SKIN)
+                d.ellipse([px - 5 * scale, py - 5 * scale, px + 5 * scale, py + 5 * scale], fill=SKIN)
         elif pose == "shoot":
             d.line([pt(8, -11), pt(26, -14)], fill=kit["shirt"], width=int(8 * scale))
             d.line([pt(8, 11), pt(24, 20)], fill=kit["shirt"], width=int(8 * scale))
             for gx, gy in [(27, -14), (25, 21)]:
                 px, py = pt(gx, gy)
-                d.ellipse([px - 5, py - 5, px + 5, py + 5], fill=SKIN)
+                d.ellipse([px - 5 * scale, py - 5 * scale, px + 5 * scale, py + 5 * scale], fill=SKIN)
         else:  # stand: arms slightly out, keeper shows gloves
             d.line([pt(8, -12), pt(20, -20)], fill=kit["shirt"], width=int(8 * scale))
             d.line([pt(8, 12), pt(20, 20)], fill=kit["shirt"], width=int(8 * scale))
             if keeper:
                 for gx, gy in [(21, -21), (21, 21)]:
                     px, py = pt(gx, gy)
-                    d.ellipse([px - 8, py - 8, px + 8, py + 8], fill=(255, 255, 255))
-                    d.ellipse([px - 8, py - 8, px + 8, py + 8], outline=(200, 200, 190), width=2)
+                    d.ellipse([px - 8 * scale, py - 8 * scale, px + 8 * scale, py + 8 * scale], fill=(255, 255, 255))
+                    d.ellipse([px - 8 * scale, py - 8 * scale, px + 8 * scale, py + 8 * scale], outline=(200, 200, 190), width=2)
             else:
                 for gx, gy in [(21, -21), (21, 21)]:
                     px, py = pt(gx, gy)
-                    d.ellipse([px - 5, py - 5, px + 5, py + 5], fill=SKIN)
+                    d.ellipse([px - 5 * scale, py - 5 * scale, px + 5 * scale, py + 5 * scale], fill=SKIN)
         # Head at the front; the hair is a cap overlapping the head, not a
         # second blob beside it.
         hx, hy = pt(28, 0)
-        d.ellipse([hx - 10, hy - 10, hx + 10, hy + 10], fill=SKIN)
+        d.ellipse([hx - 10 * scale, hy - 10 * scale, hx + 10 * scale, hy + 10 * scale], fill=SKIN)
         bx, by = pt(25, 0)
         d.ellipse([bx - 8, by - 8, bx + 5, by + 2], fill=HAIR)
     layer = layer.filter(ImageFilter.GaussianBlur(0.7))
@@ -369,7 +373,7 @@ def finish(img):
     vd.ellipse([-W * 0.22, -H * 0.42, W * 1.22, H * 1.42], fill=255)
     vig = vig.filter(ImageFilter.GaussianBlur(180))
     black = Image.new("RGB", (W, H), (2, 6, 4))
-    img = Image.composite(img, black, vig.point(lambda v: 255 - (255 - v) * 35 // 100))
+    img = Image.composite(img, black, vig.point(lambda v: 255 - (255 - v) * 42 // 100))
     return img.filter(ImageFilter.GaussianBlur(0.4))
 
 
@@ -383,12 +387,12 @@ def players_kickoff():
         (376, 468, -40, DUSK, "stand", False),
         (520, 275, 20, DUSK, "stand", False),
         (620, 322, 0, DUSK, "stand", False),
-        # BLUE, right half.
+        # DAWN, right half.
         (1135, 322, 180, KEEPER, "stand", True),
-        (903, 177, 140, BLUE, "stand", False),
-        (903, 468, 220, BLUE, "stand", False),
-        (775, 275, 160, BLUE, "stand", False),
-        (775, 370, 200, BLUE, "stand", False),
+        (903, 177, 140, DAWN, "stand", False),
+        (903, 468, 220, DAWN, "stand", False),
+        (775, 275, 160, DAWN, "stand", False),
+        (775, 370, 200, DAWN, "stand", False),
     ]
 
 
@@ -400,10 +404,10 @@ def players_attack():
         (950, 400, 15, DUSK, "run", False),
         (1000, 300, 10, DUSK, "run", False),
         (1135, 322, 180, KEEPER, "stand", True),
-        (1005, 255, 150, BLUE, "run", False),
-        (985, 445, 210, BLUE, "run", False),
-        (860, 330, 170, BLUE, "run", False),
-        (740, 200, 140, BLUE, "run", False),
+        (1005, 255, 150, DAWN, "run", False),
+        (985, 445, 210, DAWN, "run", False),
+        (860, 330, 170, DAWN, "run", False),
+        (740, 200, 140, DAWN, "run", False),
     ]
 
 
@@ -414,12 +418,12 @@ def players_shot():
         (840, 480, -30, DUSK, "run", False),
         (950, 400, 15, DUSK, "run", False),
         (1010, 300, 5, DUSK, "shoot", False),
-        # BLUE keeper DIVING toward the ball, gloves first.
+        # DAWN keeper DIVING toward the ball, gloves first.
         (1105, 282, 70, KEEPER, "dive", True),
-        (1000, 255, 150, BLUE, "run", False),
-        (980, 450, 210, BLUE, "run", False),
-        (870, 330, 170, BLUE, "run", False),
-        (760, 190, 140, BLUE, "run", False),
+        (1000, 255, 150, DAWN, "run", False),
+        (980, 450, 210, DAWN, "run", False),
+        (870, 330, 170, DAWN, "run", False),
+        (760, 190, 140, DAWN, "run", False),
     ]
 
 
@@ -430,22 +434,22 @@ def players_goal():
         (895, 250, 10, DUSK, "celebrate", False),
         (1005, 295, 0, DUSK, "celebrate", False),
         (945, 395, -10, DUSK, "celebrate", False),
-        # BLUE keeper down in the goalmouth after the goal.
+        # DAWN keeper down in the goalmouth after the goal.
         (1125, 335, 195, KEEPER, "dive", True),
-        (1000, 250, 150, BLUE, "stand", False),
-        (990, 450, 210, BLUE, "stand", False),
-        (880, 330, 170, BLUE, "stand", False),
-        (760, 470, 200, BLUE, "stand", False),
+        (1000, 250, 150, DAWN, "stand", False),
+        (990, 450, 210, DAWN, "stand", False),
+        (880, 330, 170, DAWN, "stand", False),
+        (760, 470, 200, DAWN, "stand", False),
     ]
 
 
 VARIANTS = {
-    "kickoff": dict(players=players_kickoff, focus=(1120, 560), ball=(648, 322), ball_r=15),
-    "attack": dict(players=players_attack, focus=(1750, 560), ball=(1022, 306), ball_r=15),
-    "shot": dict(players=players_shot, focus=(1900, 560), ball=(1120, 332), ball_r=20,
-                 trail=[(1035, 307, 13), (1050, 311, 12), (1065, 315, 11), (1080, 319, 10),
-                        (1092, 323, 9), (1102, 327, 8), (1110, 330, 7), (1116, 331, 6)]),
-    "goal": dict(players=players_goal, focus=(1900, 560), ball=(1158, 322), ball_r=16),
+    "kickoff": dict(players=players_kickoff, focus=(1120, 560), ball=(648, 322), ball_r=11),
+    "attack": dict(players=players_attack, focus=(1750, 560), ball=(1022, 306), ball_r=11),
+    "shot": dict(players=players_shot, focus=(1900, 560), ball=(1120, 332), ball_r=12,
+                 trail=[(1035, 307, 9), (1050, 311, 8), (1065, 315, 7), (1080, 319, 6),
+                        (1092, 323, 5), (1102, 327, 5), (1110, 330, 4), (1116, 331, 4)]),
+    "goal": dict(players=players_goal, focus=(1900, 560), ball=(1185, 322), ball_r=12),
 }
 
 
@@ -460,7 +464,7 @@ def paint(name):
     # must never hide under the shooter's foot (R4).
     for (x, y, ang, kit, pose, keeper) in spec["players"]():
         px, py = L(x, y)
-        draw_player(work, px, py, ang, kit, pose=pose, keeper=keeper, scale=1.12)
+        draw_player(work, px, py, ang, kit, pose=pose, keeper=keeper, scale=1.30)
     bx, by = L(*spec["ball"])
     trail = [(L(tx, ty)[0], L(tx, ty)[1], tr) for (tx, ty, tr) in spec.get("trail", [])]
     draw_ball(work, bx, by, r=spec["ball_r"], trail=trail or None)

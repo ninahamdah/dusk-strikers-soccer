@@ -15,8 +15,8 @@ spec = importlib.util.spec_from_file_location(
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
-VARIANTS, DUSK, BLUE, KEEPER, L = (
-    mod.VARIANTS, mod.DUSK, mod.BLUE, mod.KEEPER, mod.L)
+VARIANTS, DUSK, DAWN, KEEPER, L = (
+    mod.VARIANTS, mod.DUSK, mod.DAWN, mod.KEEPER, mod.L)
 
 
 def near(im, x, y, rgb, tol=75, r=26):
@@ -30,11 +30,11 @@ def main():
     failures = 0
     for name, spec_v in VARIANTS.items():
         im = np.asarray(Image.open(f"game/assets/state-{name}.jpg").convert("RGB"))
-        counts = {"DUSK": 0, "BLUE": 0, "KEEPER": 0}
+        counts = {"DUSK": 0, "DAWN": 0, "KEEPER": 0}
         print(f"--- {name} ---")
         for (x, y, ang, kit, pose, keeper) in spec_v["players"]():
             px, py = L(x, y)
-            kname = "KEEPER" if kit is KEEPER else ("DUSK" if kit is DUSK else "BLUE")
+            kname = "KEEPER" if kit is KEEPER else ("DUSK" if kit is DUSK else "DAWN")
             counts[kname] += 1
             n = near(im, px, py, kit["shirt"])
             ok = n > 120
@@ -47,11 +47,11 @@ def main():
                 print(f"  {'OK ' if ok else 'FAIL'} {kname:6s} {pose:9s} ({x},{y}) shirt-px={n}")
             failures += 0 if ok else 1
         total = sum(counts.values())
-        v16 = counts["DUSK"] == 5 and counts["BLUE"] == 5 and counts["KEEPER"] == 0
+        v16 = counts["DUSK"] == 5 and counts["DAWN"] == 5 and counts["KEEPER"] == 0
         # KEEPER entries are the two goalkeepers (one per team): 5 per team
         # means 4 outfield + 1 keeper each side.
-        v16 = counts["DUSK"] == 4 and counts["BLUE"] == 4 and counts["KEEPER"] == 2
-        print(f"  counts DUSK={counts['DUSK']} BLUE={counts['BLUE']} KEEPER={counts['KEEPER']}"
+        v16 = counts["DUSK"] == 4 and counts["DAWN"] == 4 and counts["KEEPER"] == 2
+        print(f"  counts DUSK={counts['DUSK']} DAWN={counts['DAWN']} KEEPER={counts['KEEPER']}"
               f" total={total} V16={'PASS' if v16 and total == 10 else 'FAIL'}")
         failures += 0 if (v16 and total == 10) else 1
         bx, by = L(*spec_v["ball"])
