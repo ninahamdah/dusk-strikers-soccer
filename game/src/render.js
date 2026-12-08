@@ -10,7 +10,7 @@
 // The 1280x640 playfield is the photo itself, drawn edge to edge; the HUD
 // sits on top of it. Text that holds a number is rebuilt only when the
 // number changes, so a frame allocates nothing.
-import { FIELD, FONT, PALETTE, PITCH, PITCH_CENTRE, PX_PER_METRE, TITLE } from './config.js';
+import { FIELD, FONT, PALETTE, PITCH, PITCH_CENTRE, PX_PER_METRE, TEAM, TITLE } from './config.js';
 import { matchClock } from './world.js';
 
 export const SCREEN_TITLE = 'title';
@@ -113,12 +113,14 @@ export function createRenderer(canvas, variants) {
       if (!shooter) return;
       const metres = Math.round(Math.abs((shooter.team === 'home' ? PITCH.right : PITCH.left) - ball.x) / PX_PER_METRE);
       const label = shooter.team === 'home'
-        ? `SHOT IN FLIGHT • #${shooter.number} • ${metres}m from goal`
+        ? `SHOT IN FLIGHT • #${shooter.number} • ${metres}m`
         : `DANGER • SHOT IN FLIGHT • #${shooter.number} • ${metres}m from our goal`;
       context.font = `700 17px ${FONT}`;
       const width = context.measureText(label).width + 24;
       const x = Math.max(8, Math.min(FIELD.width - width - 8, ball.x - width / 2));
-      const y = Math.max(66, ball.y - 52);
+      // Below the ball, not over it: on the cover the old above-ball pill
+      // hid both shooter #10 and the diving keeper's gloves (Yua V11/K2).
+      const y = Math.min(FIELD.height - 36, ball.y + 34);
       pill(x, y, width, 28, 14, 'rgba(5,8,16,0.85)', shooter.team === 'home' ? PALETTE.good : PALETTE.danger);
       context.textBaseline = 'middle';
       text(label, x + width / 2, y + 15, 17, '#ffffff', 'center', '700');
@@ -169,14 +171,14 @@ export function createRenderer(canvas, variants) {
     text(label, 640, 116, 20, '#ffd98a', 'center', '700');
   }
 
-  function drawHud(state) {
+  function drawHud(state, compact = false) {
     const clock = matchClock(state.elapsed);
     const score = `${state.scoreHome} : ${state.scoreAway}`;
     pill(390, 10, 500, 52, 14, 'rgba(5,8,16,0.82)', 'rgba(255,179,71,0.65)');
     context.textBaseline = 'middle';
-    text('DUSK', 420, 37, 24, PALETTE.home, 'left', '800');
+    text(TEAM.home.short, 420, 37, 24, PALETTE.home, 'left', '800');
     text(scoreLabel(score), 640, 38, 30, PALETTE.text, 'center', '800');
-    text('BLUE', 860, 37, 24, PALETTE.away, 'right', '800');
+    text(TEAM.away.short, 860, 37, 24, PALETTE.away, 'right', '800');
     // The clock sits under the score, smaller, in its own pill.
     context.font = `700 15px ${FONT}`;
     const clockWidth = context.measureText(clock).width;
@@ -201,6 +203,9 @@ export function createRenderer(canvas, variants) {
     pill(20, 10, memoryWidth + 28, 56, 14, 'rgba(5,8,16,0.78)', 'rgba(255,179,71,0.45)');
     text(memoryLines[0], 34, 30, 18, '#ffd98a', 'left', '700');
     text(memoryLines[1], 34, 52, 18, '#ffd98a', 'left', '700');
+    // The title screen keeps the score, clock and memory badge, but leaves
+    // the pitch itself clear so the kickoff lineup and centre ball show.
+    if (compact) return;
     // Stamina of the controlled player, bottom right.
     const stamina = state.controlled.stamina;
     pill(1050, 600, 210, 26, 13, 'rgba(5,8,16,0.72)', null);
@@ -262,14 +267,14 @@ export function createRenderer(canvas, variants) {
     const totalPoss = s.possHome + s.possAway;
     const possHome = totalPoss > 0 ? Math.round((s.possHome / totalPoss) * 100) : 50;
     const possAway = 100 - possHome;
-    const title = state.scoreHome > state.scoreAway ? 'DUSK WIN!' : state.scoreHome < state.scoreAway ? 'BLUE WIN' : 'DRAW';
+    const title = state.scoreHome > state.scoreAway ? 'DUSK WIN!' : state.scoreHome < state.scoreAway ? `${TEAM.away.short} WIN` : 'DRAW';
     const lines = [
       `Final score  ${state.scoreHome} : ${state.scoreAway}  —  ${title}`,
-      `Shots   DUSK ${s.shotsHome}  •  BLUE ${s.shotsAway}`,
-      `On target   DUSK ${s.onTargetHome}  •  BLUE ${s.onTargetAway}`,
-      `Saves   DUSK ${s.savesHome}  •  BLUE ${s.savesAway}`,
-      `Chances (xG)   DUSK ${s.xgHome.toFixed(2)}  •  BLUE ${s.xgAway.toFixed(2)}`,
-      `Possession   DUSK ${possHome}%  •  BLUE ${possAway}%`,
+      `Shots   DUSK ${s.shotsHome}  •  ${TEAM.away.short} ${s.shotsAway}`,
+      `On target   DUSK ${s.onTargetHome}  •  ${TEAM.away.short} ${s.onTargetAway}`,
+      `Saves   DUSK ${s.savesHome}  •  ${TEAM.away.short} ${s.savesAway}`,
+      `Chances (xG)   DUSK ${s.xgHome.toFixed(2)}  •  ${TEAM.away.short} ${s.xgAway.toFixed(2)}`,
+      `Possession   DUSK ${possHome}%  •  ${TEAM.away.short} ${possAway}%`,
       `Form (last 5):  W W D W W  •  Rivalry: DUSK lead the series 3–1`,
       best ? `Previous best: ${best}` : '',
     ].filter((line) => line !== '');
@@ -277,12 +282,28 @@ export function createRenderer(canvas, variants) {
   }
 
   const TITLE_LINES = [
-    'A night match under the floodlights — 5 v 5, 90 minutes, stamina 100.',
-    'Move with WASD / arrows. Space: shoot at goal. X: pass.',
-    'Click on the pitch: shoot toward the click. Shift: sprint (stamina).',
-    'Shoot or cut back? The xG banner prices your chance before you choose.',
-    '',
+    '5 v 5 • 90 minutes • stamina 100',
+    'WASD move • Space shoot • X pass • Click to aim • Shift sprint',
+    'Shoot or cut back? The xG banner prices your chance.',
   ];
+
+  /**
+   * The title screen as two compact bands, top and bottom, with no scrim:
+   * the kickoff painting stays visible between them — both lineups, the
+   * centre-spot ball, and (from the compact HUD) the 0:0 score and 00:00
+   * clock. A centred panel hid all of that (Yuko seq 8193 point 3).
+   */
+  function drawTitleScreen(state) {
+    drawHud(state, true);
+    context.textBaseline = 'middle';
+    pill(460, 90, 360, 78, 18, PALETTE.panel, PALETTE.panelEdge);
+    text(TITLE, 640, 118, 34, PALETTE.text, 'center', '900');
+    text(TITLE_LINES[0], 640, 148, 16, PALETTE.muted, 'center', '700');
+    pill(140, 505, 1000, 125, 18, PALETTE.panel, PALETTE.panelEdge);
+    text(TITLE_LINES[1], 640, 535, 18, PALETTE.muted, 'center', '400');
+    text(TITLE_LINES[2], 640, 565, 18, PALETTE.muted, 'center', '400');
+    text('Press Space or click to start', 640, 602, 20, '#ffd23e', 'center', '700');
+  }
 
   /** Paint one frame: the painted variant, then HUD, banner or panel. */
   function draw(state, screen, best, variantOverride) {
@@ -297,8 +318,7 @@ export function createRenderer(canvas, variants) {
       drawHud(state);
       drawBanner(state);
     } else if (screen === SCREEN_TITLE) {
-      TITLE_LINES[4] = best ? `Best result: ${best}` : 'No result yet — be the first.';
-      drawPanel(TITLE, TITLE_LINES, 'Press Space or click to start');
+      drawTitleScreen(state);
     } else if (screen === SCREEN_PAUSED) {
       drawHud(state);
       drawPanel('Paused', ['The match is waiting.'], 'Press P to continue');

@@ -109,7 +109,7 @@ function setUpAttack(state) {
  * The staged history of the cover match up to 89:06, for the full-time
  * ledger: the numbers a whole match has already produced by then. They
  * follow the ledger's own accounting — on target = goals + saves by the
- * other keeper (DUSK 3 goals + 4 BLUE saves = 7 on target; BLUE 2 goals
+ * other keeper (DUSK 3 goals + 4 DAWN saves = 7 on target; DAWN 2 goals
  * + 4 DUSK saves = 6) — so the ledger never contradicts the frames.
  */
 function seedHistory(state) {
@@ -149,7 +149,7 @@ export function stageShot(name, world, random) {
       const events = world.step(STEP, input);
       if (events & EVENT_SHOT) shot = true;
     }
-    return { screen: SCREEN_OVER, variant: 'kickoff', best: '' };
+    return { screen: SCREEN_OVER, variant: 'goal', best: '' };
   }
 
   // The last minutes: the goal scene is level 2–2 at 84:00 and DUSK score

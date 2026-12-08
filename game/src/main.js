@@ -8,7 +8,7 @@
 // interface over them. ?seed=N fixes the random pattern. ?shot=start|action|goal|end (with
 // &seed=N) stages that scene instead of running the loop, paints it twice and
 // sets window.__shotReady for a screenshot.
-import { BEST_KEY, STEP, VARIANT_FILES, VARIANTS } from './config.js';
+import { BEST_KEY, STEP, TEAM, VARIANT_FILES, VARIANTS } from './config.js';
 import { createRandom } from './random.js';
 import { EVENT_GOAL, EVENT_OVER, EVENT_SAVE, EVENT_SHOT, createWorld } from './world.js';
 import { ACTION_CONFIRM, ACTION_MUTE, ACTION_PASS, ACTION_PAUSE, ACTION_SHOOT, createInput } from './input.js';
@@ -102,7 +102,7 @@ function runGame() {
     audio.whistle(true);
     const margin = world.state.scoreHome - world.state.scoreAway;
     if (margin > best.margin) {
-      best = { score: `DUSK ${world.state.scoreHome}–${world.state.scoreAway} BLUE`, margin };
+      best = { score: `DUSK ${world.state.scoreHome}–${world.state.scoreAway} ${TEAM.away.short}`, margin };
       saveBest(best);
     }
     announce(`Full time. Score ${world.state.scoreHome} against ${world.state.scoreAway}.`);

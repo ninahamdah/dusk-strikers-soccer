@@ -71,7 +71,7 @@ export const BALL = {
 
 export const TEAM = {
   home: { name: 'DUSK', short: 'DUSK', colour: '#ff9a1f', dark: '#b25e00', text: '#1c1000' },
-  away: { name: 'BLUE', short: 'BLUE', colour: '#2f7fe0', dark: '#174a94', text: '#ffffff' },
+  away: { name: 'DAWN', short: 'DAWN', colour: '#2f7fe0', dark: '#174a94', text: '#ffffff' },
 };
 
 /** Shirt numbers and roles: 1 goalkeeper, 2 defenders, 1 midfielder, 1 forward. */
